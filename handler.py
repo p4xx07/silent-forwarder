@@ -123,7 +123,7 @@ def send_medias_to_channel(bot, channel_id):
     for media_file in media_files:
         parts = media_file.split("_", 1)
         media_type = parts[0]
-        file = open(os.join(folder_path, media_file), 'r')
+        file = open(os.path.join(folder_path, media_file), 'r')
         file_id = file.readline().strip()
         file.close()
 
@@ -144,34 +144,29 @@ def send_medias_to_channel(bot, channel_id):
         print(ex)
 
     for media_file in media_files:
-        os.remove(os.join(folder_path, media_file))
+        os.remove(os.path.join(folder_path, media_file))
 
 
-def reminder(bot, channel_id):
-    global active
-    last_epoch = time.time()
-    while True:
-        if active is False:
-            time.sleep(5)
-            continue
-        if (time.time() - last_epoch >= 60 * 30):
-            print(f"preparing for channel {channel_id}")
-            send_media_to_channel(bot, channel_id)
-            print(f"sent media to channel {channel_id}")
-            # send_medias_to_channel(bot, channel_id)
-            last_epoch = time.time()
-            time.sleep(5)
-            continue
+def reminder_job(context):
+    if not active:
+        return
+    channel_id = context.job.context
+    print(f"preparing for channel {channel_id}")
+    try:
+        send_media_to_channel(context.bot, channel_id)
+        print(f"sent media to channel {channel_id}")
+    except Exception as ex:
+        print(f"failed to send media to channel {channel_id}: {ex}")
 
 
 def get_first_media():
     try:
         file_list = os.listdir(folder_path)
+        file_list = [file for file in file_list if os.path.isfile(
+            os.path.join(folder_path, file))]
         if not file_list:
             print(f"no file found in {folder_path}")
             return ""
-        file_list = [file for file in file_list if os.path.isfile(
-            os.path.join(folder_path, file))]
         oldest_file = min(file_list, key=lambda x: os.path.getmtime(
             os.path.join(folder_path, x)))
         return oldest_file
@@ -184,7 +179,7 @@ def get_first_n_media(num_files=1):
     try:
         file_list = os.listdir(folder_path)
         if not file_list:
-            return ""
+            return []
         file_list = [file for file in file_list if os.path.isfile(
             os.path.join(folder_path, file))]
         oldest_files = sorted(file_list, key=lambda x: os.path.getmtime(

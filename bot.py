@@ -17,6 +17,7 @@ logging.basicConfig(
 handler.set_valid_users(valid_users)
 
 start_handler = CommandHandler("start", handler.start)
+stop_handler = CommandHandler("stop", handler.stop)
 media_handler = MessageHandler(
     (
         Filters.animation
@@ -32,12 +33,15 @@ unknown_handler = MessageHandler(
 
 dispatcher = updater.dispatcher
 dispatcher.add_handler(start_handler)
+dispatcher.add_handler(stop_handler)
 dispatcher.add_handler(media_handler)
 dispatcher.add_handler(unknown_handler)
 
 updater.start_polling()
 
 handler.restarted(updater.bot)
-handler.reminder(updater.bot, channel_id)
+updater.job_queue.run_repeating(
+    handler.reminder_job, interval=60 * 30, first=60 * 30, context=channel_id
+)
 
 updater.idle()
